@@ -406,4 +406,37 @@ async function sbBoot(){const c=sbCfg();if(!c.u||!c.k){cfgForm();return}
 sbBoot();
 </script>
 </body>
+<script>
+document.getElementById('tc')&&(document.getElementById('tc').style.zIndex='110');
+async function enter(user){
+ const er=m=>{const bx=document.querySelector('#lg .bx');if($('#le')){$('#le').textContent=m}if(bx){bx.classList.remove('shk');void bx.offsetWidth;bx.classList.add('shk')}toast(m,'e')};
+ let{data:pr,error:pe}=await sb.from('profiles').select('*').eq('id',user.id).maybeSingle();
+ if(pe){await sb.auth.signOut();er('خطأ في profiles: '+pe.message);return false}
+ if(!pr){
+  const uname=(user.email||'user').split('@')[0];
+  const{data:anyAdm}=await sb.from('profiles').select('id').eq('role','admin').limit(1);
+  const role=(!anyAdm||!anyAdm.length)?'admin':'emp';
+  const{data:ins,error:ie}=await sb.from('profiles').upsert({id:user.id,username:uname,name:uname,role,perms:{},active:true},{onConflict:'id'}).select('*').maybeSingle();
+  if(ie||!ins){await sb.auth.signOut();er('تعذّر إنشاء profile: '+(ie?ie.message:'لا توجد صلاحية'));return false}
+  pr=ins;
+ }
+ if(pr.active===false){await sb.auth.signOut();er('الحساب موقوف');return false}
+ S.me={id:pr.id,u:pr.username||((user.email||'').split('@')[0]),name:pr.name||pr.username||user.email,role:pr.role||'emp',perms:pr.perms||{},active:true};
+ ready=true;await loadUsers();await startSync();$('#lg').classList.add('out');render(1);toast('أهلًا بك '+S.me.name,'s');return true}
+async function doLogin(e){e.preventDefault();const u=$('#lu').value.trim().toLowerCase(),p=$('#lp').value,bx=document.querySelector('#lg .bx'),er=m=>{$('#le').textContent=m;bx.classList.remove('shk');void bx.offsetWidth;bx.classList.add('shk')};
+ if(!sb)return er('أكمل ربط Supabase أولًا');if(!u||!p)return er('أدخل اسم المستخدم وكلمة المرور');
+ $('#lb').disabled=true;$('#le').textContent='جارٍ التحقق...';
+ try{
+  const email=u.includes('@')?u:u+'@baqalati.app';
+  const{data,error}=await sb.auth.signInWithPassword({email,password:p});
+  if(error){$('#lb').disabled=false;return er('تعذّر الدخول: '+error.message)}
+  $('#le').textContent='جارٍ تحميل الحساب...';
+  const ok=await enter(data.user);
+  $('#lb').disabled=false;
+  if(ok){$('#le').textContent='';$('#lp').value=''}
+ }catch(err){$('#lb').disabled=false;er('خطأ اتصال: '+(err&&err.message?err.message:String(err)))}
+}
+</script>
+
+ 
 </html>
