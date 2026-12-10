@@ -643,6 +643,8 @@
 .lg-ins{margin-top:12px;border:1.5px dashed #0f766e;background:#ecfdf5;color:#047857;border-radius:12px;padding:11px;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s,transform .2s}.lg-ins:hover{background:#d1fae5;transform:translateY(-1px)}.lg-hint{margin-top:12px;font-size:12px;color:#64748b;text-align:center;background:#f1f5f9;border-radius:10px;padding:8px}
 html,body{min-height:100%}
 #splash-screen,#login-screen{position:fixed!important;inset:0!important;width:100%;height:100%;min-height:100dvh}
+.logout-btn{background:#dc2626;color:#fff;border:1px solid #fecaca66;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}.logout-btn:hover{background:#b91c1c}
+.fab-out{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:800;align-items:center;gap:6px;background:#dc2626;color:#fff;border:0;border-radius:999px;padding:11px 16px;font-size:14px;font-weight:800;font-family:inherit;box-shadow:0 8px 22px #0006;cursor:pointer}.fab-out:active{transform:scale(.96)}@media print{.fab-out{display:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#065f46">
@@ -709,7 +711,7 @@ html,body{min-height:100%}
         <img src="logo.png" alt="شعار بقالتي" class="brand-logo" onerror="this.style.display='none'" />
         <h1>بقالتي — المحاسبة والمخازن والمبيعات</h1>
       </div>
-      <div class="cloud-badge" id="db-status">Supabase • جاري الفحص</div>
+      <div style="display:flex;gap:8px;align-items:center"><div class="cloud-badge" id="db-status">Supabase • جاري الفحص</div><button type="button" class="logout-btn" onclick="logoutToLoginScreen()">🚪 خروج</button></div>
     </div>
 
     <div class="ribbon no-print">
@@ -723,7 +725,7 @@ html,body{min-height:100%}
     </div>
 
     <div class="summary-strip">
-      <div class="sum-item">المستخدم: <span id="active-user-label">-</span></div>
+      <div class="sum-item">المستخدم: <span id="active-user-label">-</span> <button type="button" class="logout-btn" onclick="logoutToLoginScreen()">🚪 خروج</button></div>
       <div class="sum-item">إجمالي المبيعات: <span id="sum-sales">0</span></div>
       <div class="sum-item profit">صافي الربح: <span id="sum-profit">0</span></div>
       <div class="sum-item">قيمة المخزون: <span id="sum-stock-val">0</span></div>
@@ -1076,7 +1078,7 @@ html,body{min-height:100%}
     </div>
 
     <div class="footer">
-      © 2026 جميع الحقوق محفوظة — حسين شبان • 775355131
+      © 2026 جميع الحقوق محفوظة — حسين شبان • 775355131 • إصدار 5
     </div>
   </div>
 
@@ -1310,7 +1312,7 @@ html,body{min-height:100%}
     }
 
     function openView(viewId, btnEl) {
-      if (!hasPerm(viewId)) return alert('ليس لديك صلاحية');
+      if (!hasPerm(viewId) || !document.getElementById('view-' + viewId)) return alert('ليس لديك صلاحية');
       document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.getElementById('view-' + viewId).classList.add('active');
@@ -1762,14 +1764,16 @@ html,body{min-height:100%}
 const SB_COLS=['items','invoices','purchases','accounts','expenses'];
 let sbBusy=false,sbAgain=false,sbDirty=false,sbVer=0,sbRt=null,sbLast={};
 const sb2=window.supabase?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}):null;
-const permsOf=p=>Object.keys(p||{}).filter(k=>p[k]);
+const LEGACY={pos:['sales'],inv:['items'],ied:['purchases'],ppl:['accounts'],rep:['reports','expenses'],set:['staff']};
+const VALID=['sales','items','purchases','accounts','expenses','reports','staff'];
+const permsOf=p=>{const on=Array.isArray(p)?p:Object.keys(p||{}).filter(k=>p[k]),o=new Set();on.forEach(k=>(LEGACY[k]||[k]).forEach(x=>VALID.includes(x)&&o.add(x)));return[...o]};
 const sessFrom=pr=>({id:pr.id,full_name:pr.name||pr.username,username:pr.username,role:pr.role=='admin'?'admin':'staff',permissions:permsOf(pr.perms)});
 async function startSession(user){
  const{data:pr}=await sbClient.from('profiles').select('*').eq('id',user.id).single();
  if(!pr||!pr.active){await sbClient.auth.signOut();return false}
  currentSession=sessFrom(pr);document.getElementById('login-error').style.display='none';
- enterMainApp();await loadInitialCloudData();subRealtime();
- if(currentSession.role!='admin'){const f=currentSession.permissions[0];if(f)setTimeout(()=>openView(f,document.querySelector(`.tab-btn[data-perm="${f}"]`)),520)}
+ enterMainApp();document.getElementById('fab-out').style.display='flex';await loadInitialCloudData();subRealtime();
+ if(currentSession.role!='admin'){const f=currentSession.permissions[0];if(f)setTimeout(()=>openView(f,document.querySelector(`.tab-btn[data-perm="${f}"]`)),520);else{alert('حسابك بلا صلاحيات حاليًا، تواصل مع المدير');logoutToLoginScreen();return false}}
  return true}
 async function performLogin(){
  const u=(document.getElementById('login-username').value||'').trim().toLowerCase(),pass=document.getElementById('login-password').value||'',er=document.getElementById('login-error'),fail=m=>{er.textContent=m;er.style.display='block'};
@@ -1845,5 +1849,6 @@ addEventListener('appinstalled',()=>{const b=document.getElementById('lg-install
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone){const h=document.getElementById('lg-ios');if(h)h.style.display='block'}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<button id="fab-out" type="button" class="fab-out" onclick="logoutToLoginScreen()" style="display:none">🚪 تسجيل الخروج</button>
 </body>
 </html>
