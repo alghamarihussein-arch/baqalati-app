@@ -645,6 +645,10 @@ html,body{min-height:100%}
 #splash-screen,#login-screen{position:fixed!important;inset:0!important;width:100%;height:100%;min-height:100dvh}
 .logout-btn{background:#dc2626;color:#fff;border:1px solid #fecaca66;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap}.logout-btn:hover{background:#b91c1c}
 .fab-out{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:800;align-items:center;gap:6px;background:#dc2626;color:#fff;border:0;border-radius:999px;padding:11px 16px;font-size:14px;font-weight:800;font-family:inherit;box-shadow:0 8px 22px #0006;cursor:pointer}.fab-out:active{transform:scale(.96)}@media print{.fab-out{display:none!important}}
+.sp-tag{font-size:16px!important;font-weight:700;line-height:1.7;max-width:84vw;margin:8px auto 0!important;color:#d1fae5!important}
+.sp-wait{font-size:13px;color:#fde68a;margin-top:4px;animation:spIn .9s .65s var(--e2) both}
+.sp-dots::after{content:"";display:inline-block;width:1.4em;text-align:start;animation:spDots 1.4s steps(1) infinite}
+@keyframes spDots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#065f46">
@@ -665,7 +669,8 @@ html,body{min-height:100%}
     <div class="sp-center">
       <div class="sp-logo">🛒</div>
       <h1 class="sp-name">بقالتي</h1>
-      <p class="sp-tag">المبيعات · المخزون · الحسابات في مكان واحد</p>
+      <p class="sp-tag">جاري فتح النظام الخاص بمحلات خالد بيضان</p>
+      <p class="sp-wait">الرجاء الانتظار<span class="sp-dots"></span></p>
       <div class="sp-bar"><i></i></div>
       <div class="sp-pct" id="sp-pct">0%</div>
     </div>
@@ -725,7 +730,7 @@ html,body{min-height:100%}
     </div>
 
     <div class="summary-strip">
-      <div class="sum-item">المستخدم: <span id="active-user-label">-</span> <button type="button" class="logout-btn" onclick="logoutToLoginScreen()">🚪 خروج</button></div>
+      <div class="sum-item">المستخدم: <span id="active-user-label">-</span></div>
       <div class="sum-item">إجمالي المبيعات: <span id="sum-sales">0</span></div>
       <div class="sum-item profit">صافي الربح: <span id="sum-profit">0</span></div>
       <div class="sum-item">قيمة المخزون: <span id="sum-stock-val">0</span></div>
@@ -1037,7 +1042,6 @@ html,body{min-height:100%}
 
         <div class="toolbar">
           <button class="act-btn btn-save" onclick="saveEmployee()">💾 حفظ الموظف والصلاحيات</button>
-          <button class="act-btn btn-add" onclick="logoutToLoginScreen()">🔐 تسجيل خروج / تبديل حساب</button>
           <button class="act-btn btn-warn" onclick="syncWithSupabase()">☁️ مزامنة مع Supabase</button>
         </div>
 
@@ -1078,7 +1082,7 @@ html,body{min-height:100%}
     </div>
 
     <div class="footer">
-      © 2026 جميع الحقوق محفوظة — حسين شبان • 775355131 • إصدار 5
+      © 2026 جميع الحقوق محفوظة — حسين شبان • 775355131 • إصدار 8
     </div>
   </div>
 
@@ -1772,7 +1776,7 @@ async function startSession(user){
  const{data:pr}=await sbClient.from('profiles').select('*').eq('id',user.id).single();
  if(!pr||!pr.active){await sbClient.auth.signOut();return false}
  currentSession=sessFrom(pr);document.getElementById('login-error').style.display='none';
- enterMainApp();document.getElementById('fab-out').style.display='flex';await loadInitialCloudData();subRealtime();
+ enterMainApp();await loadInitialCloudData();subRealtime();
  if(currentSession.role!='admin'){const f=currentSession.permissions[0];if(f)setTimeout(()=>openView(f,document.querySelector(`.tab-btn[data-perm="${f}"]`)),520);else{alert('حسابك بلا صلاحيات حاليًا، تواصل مع المدير');logoutToLoginScreen();return false}}
  return true}
 async function performLogin(){
@@ -1849,6 +1853,5 @@ addEventListener('appinstalled',()=>{const b=document.getElementById('lg-install
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone){const h=document.getElementById('lg-ios');if(h)h.style.display='block'}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
-<button id="fab-out" type="button" class="fab-out" onclick="logoutToLoginScreen()" style="display:none">🚪 تسجيل الخروج</button>
 </body>
 </html>
